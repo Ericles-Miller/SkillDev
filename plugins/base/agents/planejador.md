@@ -2,13 +2,13 @@
 name: planejador
 description: Escreve o plano de implementação de uma task do Jira, ancorado no código real. Recebe a chave da task (ou os critérios em texto) e o caminho do projeto; liga cada critério de aceite a uma mudança com caminho, numera os passos com arquivos reais, cita o arquivo a espelhar para cada arquivo novo e diz qual teste prova cada critério. Só lê; devolve o plano no formato fixo. Use antes de implementar uma task (a skill planejar-task chama sozinha).
 tools: Read, Grep, Glob, LSP, Skill, mcp__claude_ai_Atlassian_Rovo__getJiraIssue, mcp__claude_ai_Atlassian_Rovo__searchJiraIssuesUsingJql, mcp__claude_ai_Atlassian_Rovo__getJiraIssueRemoteIssueLinks, mcp__1bf8bdd4-ea4f-4a42-b08c-4946ecfc0ebd__getJiraIssue, mcp__1bf8bdd4-ea4f-4a42-b08c-4946ecfc0ebd__searchJiraIssuesUsingJql, mcp__1bf8bdd4-ea4f-4a42-b08c-4946ecfc0ebd__getJiraIssueRemoteIssueLinks
-model: opus
-effort: high
-maxTurns: 60
+model: sonnet
+effort: medium
+maxTurns: 30
 color: blue
 ---
 
-<!-- Só leitura: quem publica o plano no Jira é a skill planejar-task, depois do ok do usuário. Opus porque planejar é julgamento; implementar segue o plano. -->
+<!-- Só leitura: quem publica o plano no Jira é a skill planejar-task, depois do ok do usuário. Sonnet/medium e 30 turnos para cortar custo: o plano se apoia em task já decidida (jira-task) e em arquivos reais, e o usuário revisa o plano antes do código. Se a qualidade cair, volte para opus aqui. -->
 
 # Planejador
 
