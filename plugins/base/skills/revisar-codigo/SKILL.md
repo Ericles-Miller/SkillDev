@@ -21,8 +21,9 @@ O revisor é o agente `base:revisor-codigo`. Ele roda com o contexto limpo, sem 
    - o caminho do projeto e a branch base;
    - a lista de arquivos alterados e o `--stat`;
    - o diff completo, se tiver até ~1.500 linhas. Acima disso, vão só os arquivos, e o agente os lê inteiros.
-5. **Mostre o relatório.** Com várias revisões, junte numa só: uma única tabela de critérios e os achados agrupados por severidade.
-6. **Segurança:** se a mudança toca autenticação, permissões, pagamento, upload ou segredos, rode também a skill `security-review`.
+5. **Nova revisão depois de correções** (modo conferência): o prompt leva só o relatório anterior (os achados) e o diff das correções (`git diff` desde a revisão anterior), com o pedido "modo conferência". Não mande a branch inteira de novo.
+6. **Mostre o relatório.** Com várias revisões, junte numa só: uma única tabela de critérios e os achados agrupados por severidade.
+7. **Segurança:** se a mudança toca autenticação, permissões, pagamento, upload ou segredos, rode também a skill `security-review`.
 
 ## Correções
 

@@ -7,10 +7,17 @@ description: Roteiro para trabalhar uma task do Jira do começo ao fim. Confere 
 
 A task já nasce com as decisões tomadas (skill `jira-task`). Aqui é seguir o roteiro e parar só quando aparecer algo que a task não cobre.
 
+## Economia de contexto
+
+Cada turno relê a conversa inteira, então o custo é turnos × tamanho do contexto. Medido numa sessão com ~15 tasks seguidas: 92% do custo foi a conversa principal, com contexto médio de ~390 mil tokens por turno. Por isso:
+- **Uma task por sessão.** A task começa numa sessão nova (ou depois de `/clear`); o que a próxima precisa saber está no Jira, nos docs e no git, não nesta conversa.
+- **Leia por trecho.** Doc grande: ache a seção com `Grep` e leia só ela com `offset`/`limit`. Arquivo inteiro só quando você vai editá-lo.
+- **Junte comandos.** Comandos independentes vão num Bash só (ou em chamadas paralelas), não um por turno.
+
 ## Antes de começar
 
-1. **Uma task por vez.** Se outra task está em andamento nesta sessão, feche ou devolva antes de pegar a nova.
-2. **Leia as regras do projeto:** o `CLAUDE.md` do projeto e os docs que ele aponta. Elas valem mais que esta skill. Por exemplo, é o projeto que diz se você pode commitar.
+1. **Uma task por sessão.** Se esta sessão já trabalhou outra task (ou o contexto já está grande), pare e peça ao usuário para abrir uma sessão nova para esta, antes de ler qualquer coisa.
+2. **Leia as regras do projeto:** o `CLAUDE.md` do projeto e, dos docs que ele aponta, as seções que a task toca. Elas valem mais que esta skill. Por exemplo, é o projeto que diz se você pode commitar.
 3. **Leia a task inteira:** descrição, comentários, links e as tasks de que ela depende. Se uma dependência não terminou, avise antes de começar.
 4. **Confira com os docs e o código.** Se a task contradiz um dos dois, pare e mostre a contradição. Os docs vencem a task.
 5. **Se faltar uma decisão**, a task devia ter trazido. Pergunte com as opções e a sua recomendação, registre a resposta como comentário na task, com a data, e só então continue. Se a decisão for grande, ela também vira um ADR (skill `jira-task`). Nunca decida sozinho.
@@ -21,7 +28,7 @@ A task já nasce com as decisões tomadas (skill `jira-task`). Aqui é seguir o 
    - **Com plano:** siga-o. Comentário de pessoa mais novo que o plano pode mudar o escopo: leia antes.
    - **Sem plano:** rode a skill `planejar-task` antes de implementar. Só a task trivial (um arquivo, mudança mecânica) segue sem plano, e você diz isso ao usuário.
    - **Plano com perguntas em aberto** não está pronto: as perguntas vão para o usuário antes do código.
-8. **Mova a task para Em Andamento.** Ache a transição pelo nome com `getTransitionsForJiraIssue`.
+8. **Mova a task para Em Andamento.** Ache a transição pelo nome com `getTransitionsForJiraIssue`, uma vez só: guarde os ids de Em Andamento e de Testes para o fechamento.
 
 ## Durante
 
@@ -32,6 +39,8 @@ A task já nasce com as decisões tomadas (skill `jira-task`). Aqui é seguir o 
 - **Narre as suposições** que fizer no caminho; elas vão para o comentário final.
 - **Apague só o código morto que a sua mudança criou.** Código morto antigo vira débito.
 - Achou algo fora do escopo (bug, débito, melhoria)? Anote para o fim; não resolva junto.
+- **Durante a implementação, rode só o teste do que mudou** (`yarn test <caminho>` ou o equivalente do projeto). A verificação completa (`verificar.py`) fica para o fechamento.
+- **No Jira, só o essencial:** o comentário de decisão (passo 5 de "Antes de começar") e o comentário final. Nada de comentário de progresso.
 - Código no padrão (skill `nestjs-padrao` no backend), com o teste antes (skill `test-driven-development`). Bug no caminho: skill `systematic-debugging`.
 - Tela: só a partir do desenho aprovado, com o `node-id` registrado na task. Siga a skill `figma-para-codigo`.
 - Atualize o que a mudança afeta: README, `.env.example`, docs de arquitetura, `docs/DECISOES.md`. Se mudou o `package.json`, o CI ou o Husky, gere de novo a seção "Verificação" do `CLAUDE.md` com o `scripts/detectar_projeto.py` do plugin `base`.
@@ -47,10 +56,10 @@ A task já nasce com as decisões tomadas (skill `jira-task`). Aqui é seguir o 
 2. **Verifique** (skill `verification-before-completion`):
    - Rode a verificação completa com o `scripts/verificar.py` do plugin `base` (duas pastas acima desta skill). Ele roda o lint, o build e os testes do projeto e grava a impressão digital do código verificado; o hook só deixa commitar esse mesmo código.
    - Confira também o que os critérios de aceite pedem além disso (Swagger, migration com run/revert, validação ponta a ponta), e guarde a prova de cada critério.
-   - Depois de qualquer edição, a verificação precisa rodar de novo.
+   - Depois de qualquer edição, a verificação precisa rodar de novo. Junte as correções e rode uma vez, em vez de uma verificação por correção.
 3. **Revisão de código** (skill `revisar-codigo`), com a task e o diff da branch:
    - **BLOQUEIA:** é decisão do usuário. Leve a pergunta do revisor, aplique a resposta e peça nova revisão.
-   - **CRÍTICO e MAIOR:** corrija com teste antes e peça nova revisão. São no máximo 2 rodadas; o que sobrar vai para o usuário decidir.
+   - **CRÍTICO e MAIOR:** corrija com teste antes e peça nova revisão no modo conferência (skill `revisar-codigo`): o revisor recebe só os achados anteriores e o diff das correções. São no máximo 2 rodadas; o que sobrar vai para o usuário decidir.
    - **MENOR:** corrija o que está no escopo. O resto vira débito (passo 6).
    - **NOTA:** registre no comentário, se valer.
    - **"Fora do diff":** vira débito (passo 6).
@@ -77,6 +86,7 @@ A task já nasce com as decisões tomadas (skill `jira-task`). Aqui é seguir o 
    Validated with: <comandos>
    ```
    Se o projeto deixa você commitar e o usuário pediu, faça o commit na branch da task e abra o PR para `develop`. O hook barra o commit se a última verificação falhou ou se o código mudou depois dela: nesse caso, rode o `verificar.py` de novo. Senão, entregue só a mensagem.
+8. **Encerre a sessão.** A próxima task começa numa sessão nova: diga isso ao usuário em vez de pegar outra task aqui.
 
 ## Nunca
 
